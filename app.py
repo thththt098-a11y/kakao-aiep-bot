@@ -1,11 +1,13 @@
 from datetime import datetime
 from flask import Flask, jsonify, request
 import pytz
-import requests  
+import requests
 
 app = Flask(__name__)
 
-GAS_URL = https://script.google.com/macros/s/AKfycbx3b7YM9aujj6iIjaq0hL0XwlWpd-K_jG4wcd4DjTiWWv5V-I5FCmZeF7HsHogKVh_d/exec
+# ★ URL 앞뒤에 작은따옴표(' ')를 반드시 붙여주어야 파이썬 에러가 안 납니다!
+GAS_URL = 'https://script.google.com/macros/s/AKfycbx3b7YM9aujj6iIjaq0hL0XwlWpd-K_jG4wcd4DjTiWWv5V-I5FCmZeF7HsHogKVh_d/exec'
+
 
 def is_business_hours():
   """한국 표준시(KST) 기준 영업시간 판단 함수
@@ -47,13 +49,13 @@ def chat_time_check():
   if request.method == 'GET':
     return 'Kakao Bot Server is running correctly!'
 
-  # ★ [추가 3] 카카오톡 요청 데이터에서 유저 ID와 문의 내용/이메일 추출 후 구글 시트로 전송
+  # 카카오톡 요청 데이터에서 유저 ID와 문의 내용/이메일 추출 후 구글 시트로 전송
   try:
     req_data = request.get_json() or {}
     user_id = req_data.get('userRequest', {}).get('user', {}).get('id', 'Unknown')
     user_message = req_data.get('userRequest', {}).get('utterance', '')
 
-    # 구글 앱스 스크립트로 데이터 전송 (타임아웃 3초 설정으로 카톡 5초 에러 방지)
+    # 구글 앱스 스크립트로 데이터 전송 (타임아웃 3초 설정)
     requests.post(
         GAS_URL,
         json={'user_id': user_id, 'message': user_message},
@@ -62,7 +64,7 @@ def chat_time_check():
   except Exception as e:
     print(f'구글 시트 전송 중 오류 발생: {e}')
 
-  # 기존 영업시간 유무 판단 및 답변 텍스트 생성 (유지!)
+  # 기존 영업시간 유무 판단 및 답변 텍스트 생성
   if is_business_hours():
     text = (
         '접수가 완료되었습니다.\n\n'

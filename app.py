@@ -5,7 +5,6 @@ import requests
 
 app = Flask(__name__)
 
-# ★ URL 앞뒤에 작은따옴표(' ')를 반드시 붙여주어야 파이썬 에러가 안 납니다!
 GAS_URL = 'https://script.google.com/macros/s/AKfycbx3b7YM9aujj6iIjaq0hL0XwlWpd-K_jG4wcd4DjTiWWv5V-I5FCmZeF7HsHogKVh_d/exec'
 
 
@@ -49,13 +48,27 @@ def chat_time_check():
   if request.method == 'GET':
     return 'Kakao Bot Server is running correctly!'
 
-  # 카카오톡 요청 데이터에서 유저 ID와 문의 내용/이메일 추출 후 구글 시트로 전송
+  # 카카오톡 요청 데이터에서 정보 추출 후 구글 시트로 전송
   try:
     req_data = request.get_json() or {}
-    user_id = req_data.get('userRequest', {}).get('user', {}).get('id', 'Unknown')
+
+    # 1. 유저 ID 추출
+    user_id = (
+        req_data.get('userRequest', {}).get('user', {}).get('id', 'Unknown')
+    )
+
+    # 2. 유저가 카톡에 입력한 실제 텍스트 메시지 추출
     user_message = req_data.get('userRequest', {}).get('utterance', '')
 
-    # 구글 앱스 스크립트로 데이터 전송 (타임아웃 3초 설정)
+    # [보완] 만약 메시지가 '문의 내용 입력' 같은 버튼 텍스트로 오거나 텅 빈 경우,
+    # 카카오 파라미터(sys_text 등) 안의 원본 입력값(origin)까지 싹 뒤져서 가져옵니다.
+    params = req_data.get('action', {}).get('detailParams', {})
+    if 'sys_text' in params:
+      user_message = params['sys_text'].get('origin', user_message)
+    elif 'utterance' in params:
+      user_message = params['utterance'].get('origin', user_message)
+
+    # 3. 구글 앱스 스크립트로 전달 (3초 타임아웃)
     requests.post(
         GAS_URL,
         json={'user_id': user_id, 'message': user_message},
